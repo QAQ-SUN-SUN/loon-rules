@@ -1,0 +1,5 @@
+# Auto-synced Loon rules for local websites deployed on SG VPS
+# Managed by sync_sg_sites.py (source: /usr/local/etc/xray/config.json + extra-domains.txt)
+DOMAIN,bt.mon
+DOMAIN,video.mon
+DOMAIN,vps.mon

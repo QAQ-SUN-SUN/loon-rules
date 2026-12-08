@@ -1,0 +1,5 @@
+# Optional extra domains or Loon rules for websites deployed on SG VPS
+# that are not routed via /usr/local/etc/xray/config.json.
+# Examples:
+#   example.com
+#   DOMAIN-SUFFIX,internal.example.com
