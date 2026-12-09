@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain": [
+        "bt.mon",
+        "video.mon",
+        "vps.mon"
+      ]
+    }
+  ]
+}

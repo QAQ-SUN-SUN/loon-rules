@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Auto-sync local websites deployed on SG VPS to GitHub Loon rule list.
+"""Auto-sync local websites deployed on SG VPS to GitHub rule lists.
 
 Reads /usr/local/etc/xray/config.json to discover all domains routed to local
 loopback services (freedom outbounds redirecting to 127.0.0.1 / ::1 / localhost),
-merges any manual entries from extra-domains.txt, writes sg-local-sites.list,
+merges any manual entries from extra-domains.txt, writes:
+  - sg-local-sites.list (Loon remote rule format)
+  - sg-local-sites.json (sing-box headless rule_set source format, version 2)
 and commits + pushes to GitHub if changed.
 """
 
@@ -18,7 +20,8 @@ import sys
 REPO_DIR = pathlib.Path(__file__).resolve().parent
 XRAY_CONFIG = pathlib.Path("/usr/local/etc/xray/config.json")
 EXTRA_DOMAINS_FILE = REPO_DIR / "extra-domains.txt"
-OUTPUT_FILE = REPO_DIR / "sg-local-sites.list"
+LOON_OUTPUT_FILE = REPO_DIR / "sg-local-sites.list"
+SINGBOX_OUTPUT_FILE = REPO_DIR / "sg-local-sites.json"
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1", "[::1]")
 RULE_PREFIXES = (
@@ -93,13 +96,50 @@ def extract_extra_rules(extra_path: pathlib.Path) -> set[str]:
     return rules
 
 
-def render_rule_file(rules: set[str]) -> str:
+def render_loon_file(rules: set[str]) -> str:
     header = [
         "# Auto-synced Loon rules for local websites deployed on SG VPS",
         "# Managed by sync_sg_sites.py (source: /usr/local/etc/xray/config.json + extra-domains.txt)",
     ]
     body = sorted(rules)
     return "\n".join(header + body) + "\n"
+
+
+def render_singbox_file(rules: set[str]) -> str:
+    domains: list[str] = []
+    domain_suffixes: list[str] = []
+    domain_keywords: list[str] = []
+    ip_cidrs: list[str] = []
+
+    for rule in sorted(rules):
+        kind, _, value = rule.partition(",")
+        value = value.split(",", 1)[0].strip()
+        if not value:
+            continue
+        if kind == "DOMAIN":
+            domains.append(value)
+        elif kind == "DOMAIN-SUFFIX":
+            domain_suffixes.append(value)
+        elif kind == "DOMAIN-KEYWORD":
+            domain_keywords.append(value)
+        elif kind in ("IP-CIDR", "IP-CIDR6"):
+            ip_cidrs.append(value)
+
+    rule_obj: dict[str, list[str]] = {}
+    if domains:
+        rule_obj["domain"] = domains
+    if domain_suffixes:
+        rule_obj["domain_suffix"] = domain_suffixes
+    if domain_keywords:
+        rule_obj["domain_keyword"] = domain_keywords
+    if ip_cidrs:
+        rule_obj["ip_cidr"] = ip_cidrs
+
+    payload = {
+        "version": 2,
+        "rules": [rule_obj] if rule_obj else [],
+    }
+    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
 
 def run_git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -114,30 +154,34 @@ def run_git(*args: str) -> subprocess.CompletedProcess[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync SG local site rules to GitHub")
-    parser.add_argument("--no-push", action="store_true", help="Write file without git commit/push")
+    parser.add_argument("--no-push", action="store_true", help="Write files without git commit/push")
     args = parser.parse_args()
 
     rules = extract_xray_rules(XRAY_CONFIG) | extract_extra_rules(EXTRA_DOMAINS_FILE)
-    content = render_rule_file(rules)
+    outputs = {
+        LOON_OUTPUT_FILE: render_loon_file(rules),
+        SINGBOX_OUTPUT_FILE: render_singbox_file(rules),
+    }
 
-    old_content = OUTPUT_FILE.read_text(encoding="utf-8") if OUTPUT_FILE.exists() else None
-    changed = content != old_content
-    if changed:
-        OUTPUT_FILE.write_text(content, encoding="utf-8")
-        print(f"Updated {OUTPUT_FILE.name} with {len(rules)} rules.")
-    else:
-        print(f"No rule changes ({len(rules)} rules).")
+    for path, content in outputs.items():
+        old_content = path.read_text(encoding="utf-8") if path.exists() else None
+        if content != old_content:
+            path.write_text(content, encoding="utf-8")
+            print(f"Updated {path.name} with {len(rules)} rules.")
+        else:
+            print(f"No changes for {path.name} ({len(rules)} rules).")
 
     if args.no_push:
         return 0
 
-    status = run_git("status", "--porcelain", OUTPUT_FILE.name)
+    tracked = [p.name for p in outputs]
+    status = run_git("status", "--porcelain", *tracked)
     if status.returncode != 0:
         print(status.stderr, file=sys.stderr)
         return status.returncode
 
     if status.stdout.strip():
-        add = run_git("add", OUTPUT_FILE.name)
+        add = run_git("add", *tracked)
         if add.returncode != 0:
             print(add.stderr, file=sys.stderr)
             return add.returncode
@@ -147,7 +191,6 @@ def main() -> int:
             print(commit.stderr, file=sys.stderr)
             return commit.returncode
 
-    # Always ensure local main is pushed to origin/main (handles retry after transient failure)
     ahead = run_git("rev-list", "--count", "origin/main..HEAD")
     needs_push = ahead.returncode != 0 or ahead.stdout.strip() not in ("", "0")
     if needs_push:
