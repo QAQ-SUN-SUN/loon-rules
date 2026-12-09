@@ -6,6 +6,9 @@
         "bt.mon",
         "video.mon",
         "vps.mon"
+      ],
+      "ip_cidr": [
+        "35.229.189.27/32"
       ]
     }
   ]

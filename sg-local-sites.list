@@ -3,3 +3,4 @@
 DOMAIN,bt.mon
 DOMAIN,video.mon
 DOMAIN,vps.mon
+IP-CIDR,35.229.189.27/32,no-resolve
