@@ -1,0 +1,6 @@
+# Polymarket domain rules
+DOMAIN,polymarket-upload.s3.us-east-2.amazonaws.com
+DOMAIN-SUFFIX,poly.market
+DOMAIN-SUFFIX,polymarket.com
+DOMAIN-SUFFIX,polymarket.us
+DOMAIN-SUFFIX,polymarketexchange.com

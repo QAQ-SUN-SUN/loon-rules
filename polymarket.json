@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain": [
+        "polymarket-upload.s3.us-east-2.amazonaws.com"
+      ],
+      "domain_suffix": [
+        "poly.market",
+        "polymarket.com",
+        "polymarket.us",
+        "polymarketexchange.com"
+      ]
+    }
+  ]
+}
