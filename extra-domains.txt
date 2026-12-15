@@ -4,10 +4,3 @@
 #   example.com
 #   DOMAIN-SUFFIX,internal.example.com
 IP-CIDR,35.229.189.27/32,no-resolve
-
-# Polymarket via the Singapore VPS
-DOMAIN-SUFFIX,poly.market
-DOMAIN-SUFFIX,polymarket.com
-DOMAIN-SUFFIX,polymarket.us
-DOMAIN-SUFFIX,polymarketexchange.com
-DOMAIN,polymarket-upload.s3.us-east-2.amazonaws.com
