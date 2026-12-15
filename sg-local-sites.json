@@ -4,15 +4,8 @@
     {
       "domain": [
         "bt.mon",
-        "polymarket-upload.s3.us-east-2.amazonaws.com",
         "video.mon",
         "vps.mon"
-      ],
-      "domain_suffix": [
-        "poly.market",
-        "polymarket.com",
-        "polymarket.us",
-        "polymarketexchange.com"
       ],
       "ip_cidr": [
         "35.229.189.27/32"

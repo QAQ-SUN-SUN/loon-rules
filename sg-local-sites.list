@@ -1,11 +1,6 @@
 # Auto-synced Loon rules for local websites deployed on SG VPS
 # Managed by sync_sg_sites.py (source: /usr/local/etc/xray/config.json + extra-domains.txt)
 DOMAIN,bt.mon
-DOMAIN,polymarket-upload.s3.us-east-2.amazonaws.com
 DOMAIN,video.mon
 DOMAIN,vps.mon
-DOMAIN-SUFFIX,poly.market
-DOMAIN-SUFFIX,polymarket.com
-DOMAIN-SUFFIX,polymarket.us
-DOMAIN-SUFFIX,polymarketexchange.com
 IP-CIDR,35.229.189.27/32,no-resolve
