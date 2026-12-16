@@ -4,3 +4,4 @@
 #   example.com
 #   DOMAIN-SUFFIX,internal.example.com
 IP-CIDR,35.229.189.27/32,no-resolve
+IP-CIDR,35.194.149.216/32,no-resolve
